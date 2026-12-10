@@ -1,0 +1,36 @@
+html {
+  overscroll-behavior-y: none;
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (max-width: 820px) {
+  .main {
+    min-height: 100dvh;
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
+    padding-top: calc(18px + env(safe-area-inset-top));
+  }
+
+  .mobilebar {
+    overscroll-behavior-x: contain;
+  }
+
+  .modalback {
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+      max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+
+  .modal {
+    max-height: 85dvh;
+  }
+}
+
+@media (pointer: coarse) {
+  .btn, .nav button, input, select {
+    min-height: 44px;
+  }
+
+  input, select, textarea {
+    font-size: 16px;
+  }
+}
