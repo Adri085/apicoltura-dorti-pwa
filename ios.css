@@ -34,3 +34,25 @@ html {
     font-size: 16px;
   }
 }
+
+.hive-qr {
+  display: block;
+  width: min(100%, 240px);
+  height: auto;
+  margin: 0 auto;
+  image-rendering: pixelated;
+}
+
+@media print {
+  body:has(.hive-qr) .layout,
+  body:has(.hive-qr) .mobilebar,
+  body:has(.hive-qr) .formactions,
+  body:has(.hive-qr) .modalhead .x {
+    display: none;
+  }
+
+  body:has(.hive-qr) .modalback {
+    position: static;
+    background: white;
+  }
+}

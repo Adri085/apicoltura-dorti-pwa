@@ -1,7 +1,8 @@
 const CACHE_PREFIX = 'dorti-shell:' + self.registration.scope + ':';
-const CACHE = CACHE_PREFIX + '034c51152e848b9e';
+const CACHE = CACHE_PREFIX + 'f96825deb6070b0a';
 const SHELL = [
   './index.html', './ios.css', './install.js', './manifest.webmanifest', './logo.png',
+  './features.js', './vendor/qrcode.js', './vendor/jsQR.js',
   './icons/apple-touch-icon-180.png', './icons/apple-touch-icon-167.png',
   './icons/apple-touch-icon-152.png', './icons/icon-192.png',
   './icons/icon-512.png', './icons/maskable-512.png',
