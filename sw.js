@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'dorti-shell:' + self.registration.scope + ':';
-const CACHE = CACHE_PREFIX + 'f96825deb6070b0a';
+const CACHE = CACHE_PREFIX + 'c2d401b026cbb3f7';
 const SHELL = [
   './index.html', './ios.css', './install.js', './manifest.webmanifest', './logo.png',
   './features.js', './vendor/qrcode.js', './vendor/jsQR.js',
