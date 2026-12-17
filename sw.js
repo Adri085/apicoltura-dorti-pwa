@@ -1,11 +1,11 @@
 const CACHE_PREFIX = 'dorti-shell:' + self.registration.scope + ':';
-const CACHE = CACHE_PREFIX + 'c2d401b026cbb3f7';
+const CACHE = CACHE_PREFIX + '1026f0fcee3c5d1f';
 const SHELL = [
   './index.html', './ios.css', './install.js', './manifest.webmanifest', './logo.png',
   './features.js', './vendor/qrcode.js', './vendor/jsQR.js',
   './icons/apple-touch-icon-180.png', './icons/apple-touch-icon-167.png',
   './icons/apple-touch-icon-152.png', './icons/icon-192.png',
-  './icons/icon-512.png', './icons/maskable-512.png',
+  './icons/icon-512.png', './icons/maskable-512.png', './icons/favicon.svg',
 ].map(path => new URL(path, self.registration.scope).href);
 const INDEX = SHELL[0];
 
