@@ -109,20 +109,162 @@ function hiveQr(index) {
       <div class="formactions"><button class="btn" onclick="window.print()">Stampa</button></div>`);
 }
 
+function parseVisitSpeech(text){
+  const raw=String(text||'');
+  const t=(' '+raw.toLowerCase()
+    .replace(/[;:!?]/g,' ')
+    .replace(/\s+/g,' ')+' ');
+  const out={};
+  const tags=[];
+  // queen
+  if(/regina\s+(vista|presente|ok|trovata)/.test(t)) out.queen='Regina vista';
+  else if(/uova\s+fresche/.test(t)) out.queen='Uova fresche presenti';
+  else if(/segni\s+di\s+presenza\s+regina|presenza\s+regina/.test(t)) out.queen='Segni di presenza regina';
+  else if(/regina\s+(assente|non vista|mancante)|senza\s+regina|\borfana\b/.test(t)) out.queen='Nessun segno evidente';
+  if(/regina\s+da\s+cambiare|sostituire\s+regina|cambio\s+regina/.test(t)){ out.queen=out.queen||'Segni di presenza regina'; tags.push('Regina da cambiare'); }
+  if(/\borfana\b/.test(t)) tags.push('Colonia orfana');
+  if(/regina\s+vergine/.test(t)) tags.push('Regina vergine');
+  // brood frames
+  let m=t.match(/(?:covata|telaini di covata|telaino di covata)\s*(?:di\s*)?(\d+(?:[.,]\d+)?)/);
+  if(!m) m=t.match(/(\d+(?:[.,]\d+)?)\s*(?:telaini|telaino)\s*(?:di\s*)?covata/);
+  if(m) out.broodFrames=m[1].replace(',','.');
+  // honey frames
+  m=t.match(/(?:miele|telaini di miele|telaino di miele)\s*(?:di\s*)?(\d+(?:[.,]\d+)?)/);
+  if(!m) m=t.match(/(\d+(?:[.,]\d+)?)\s*(?:telaini|telaino)\s*(?:di\s*)?miele/);
+  if(m) out.honeyFrames=m[1].replace(',','.');
+  // pollen
+  m=t.match(/(?:polline|telaini di polline)\s*(?:di\s*)?(\d+(?:[.,]\d+)?)/);
+  if(!m) m=t.match(/(\d+(?:[.,]\d+)?)\s*(?:telaini|telaino)\s*(?:di\s*)?polline/);
+  if(m) out.pollenFrames=m[1].replace(',','.');
+  // weight
+  m=t.match(/peso\s*(?:di\s*)?(\d+(?:[.,]\d+)?)\s*(?:kg|chili|chilo|chilogrammi)?/);
+  if(!m) m=t.match(/(\d+(?:[.,]\d+)?)\s*(?:kg|chili|chilo)/);
+  if(m) out.weight=m[1].replace(',','.');
+  // temper
+  if(/famiglia\s+calma|temperamento\s+calmo|\bcalma\b/.test(t)) out.temper='Calma';
+  if(/nervosa/.test(t)) out.temper='Nervosa';
+  if(/aggressiva/.test(t)) out.temper='Aggressiva';
+  // swarm
+  if(/nessun segno(?:\s+di\s+sciamatura)?|sciamatura\s+(no|ok|assente)/.test(t)) out.swarm='Nessun segno';
+  if(/celle reali aperte/.test(t)) out.swarm='Celle reali aperte';
+  if(/celle reali opercolate/.test(t)) out.swarm='Celle reali opercolate';
+  if(/sciamatura avvenuta|ha sciamato/.test(t)) out.swarm='Sciamatura avvenuta';
+  if(/febbre\s+sciamatoria|in\s+febbre\s+sciamatoria|febbre\s+di\s+sciamatura/.test(t)){
+    out.swarm='Da ricontrollare';
+    tags.push('In febbre sciamatoria');
+  }
+  // space / interventions
+  if(/spazio\s+(ok|adeguato)|casa\s+ok/.test(t)) out.space='Adeguato';
+  if(/da ampliare|da allargare|allargare|serve spazio/.test(t)){ out.space='Da ampliare'; tags.push('Da allargare'); }
+  if(/da ridurre/.test(t)) out.space='Da ridurre';
+  if(/foglio\s+cereo|fogli\s+cerei|mettere\s+foglio\s+cereo/.test(t)) tags.push('Foglio cereo');
+  if(/da\s+nutrire|nutrire|nutrizione|candito|sciroppo/.test(t)) tags.push('Da nutrire');
+  if(/secondo\s+melario|2\s*[°o]?\s*melario|mettere\s+il\s+secondo\s+melario/.test(t)) tags.push('Mettere secondo melario');
+  else if(/mettere\s+(il\s+)?melario|aggiungere\s+(il\s+)?melario|da\s+mettere\s+(il\s+)?melario|\bmelario\b/.test(t)) tags.push('Mettere melario');
+  if(/favo\s+costruito|dare\s+(un\s+)?favo|da\s+dare\s+(un\s+)?favo/.test(t)) tags.push('Dare favo costruito');
+  // next check in N days
+  m=t.match(/prossimo controllo\s*(?:tra\s*)?(\d+)\s*(?:giorni|giorno)/);
+  if(!m) m=t.match(/tra\s*(\d+)\s*(?:giorni|giorno)/);
+  if(m){
+    const n=parseInt(m[1],10);
+    if(n>=0 && n<=3660){
+      const d=new Date(phoneLocalDate()+'T12:00:00');
+      d.setDate(d.getDate()+n);
+      out.nextCheck=phoneLocalDate(d);
+    }
+  }
+  if(tags.length) out._tags=tags;
+  return out;
+}
+function phoneLocalDate(date = new Date()) {
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+
 function quickHiveVisit(index) {
     const hive = db.hives[index];
-    const today = new Date();
-    const date = new Date(today - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    const fields = [
+        ['queen','Regina','text'], ['broodFrames','Telaini di covata','number'],
+        ['honeyFrames','Telaini di miele','number'], ['pollenFrames','Telaini di polline','number'],
+        ['weight','Peso (kg)','number'], ['temper','Temperamento','text'],
+        ['swarm','Sciamatura','text'], ['space','Spazio','text'], ['nextCheck','Prossimo controllo','date']
+    ];
     showModal('Visita rapida · ' + hive.code, `<form id="quickHiveVisit">
-      <div class="field"><label>Data<input name="date" type="date" value="${date}" required></label></div>
-      <div class="field"><label>Osservazioni<textarea name="notes"></textarea></label></div>
-      <button class="btn">Salva visita</button></form>`);
-    document.getElementById('quickHiveVisit').onsubmit = event => {
+      <div class="formgrid">
+        <div class="field"><label>Data<input name="date" type="date" value="${phoneLocalDate()}" required></label></div>
+        <div class="field full"><label>Osservazioni<textarea name="notes" rows="3"></textarea></label>
+          <small>Puoi scrivere o usare il microfono della tastiera. Esempio: covata 3, miele 2, peso 24.</small>
+          <div class="toolbar"><button class="btn secondary" type="button" id="interpretVisit">Compila dai comandi</button></div>
+          <p role="status" id="visitCommandStatus"></p>
+        </div>
+        ${fields.map(([name,label,type]) => `<div class="field"><label>${label}<input name="${name}" type="${type}" ${type==='number'?'min="0" step="any"':''}></label></div>`).join('')}
+        <div class="field full"><label>Interventi<input name="actions"></label></div>
+      </div>
+      <div class="formactions"><button type="button" class="btn secondary" onclick="closeModal()">Annulla</button>
+      <button class="btn">Salva visita</button></div></form>`);
+    const form = document.getElementById('quickHiveVisit');
+    document.getElementById('interpretVisit').onclick = () => {
+        const values = parseVisitSpeech(form.elements.notes.value);
+        let updated = 0;
+        for (const [name] of fields) {
+            if (values[name] === undefined) continue;
+            form.elements[name].value = values[name];
+            updated++;
+        }
+        if (values._tags?.length) {
+            const actions = form.elements.actions.value.split(' · ').filter(Boolean);
+            form.elements.actions.value = [...new Set([...actions, ...values._tags])].join(' · ');
+            updated++;
+        }
+        document.getElementById('visitCommandStatus').textContent = updated
+            ? 'Controlla i campi compilati prima di salvare.'
+            : 'Nessun comando riconosciuto. Puoi compilare i campi a mano.';
+    };
+    form.onsubmit = event => {
         event.preventDefault();
-        const visit = {...Object.fromEntries(new FormData(event.target)), hive: hive.code,
+        const visit = {...Object.fromEntries(new FormData(form)), hive: hive.code,
             hiveId: hive.id, apiary: hive.apiary || ''};
+        visit.brood = visit.broodFrames;
         if (commitRegister('visits', [...db.visits, visit])) { closeModal(); render(); }
     };
+}
+
+function phoneDashboard(content) {
+    const today = phoneLocalDate();
+    const lastVisitByHive = new Map();
+    for (const visit of db.visits) {
+        for (const key of [visit.hiveId && 'id:' + visit.hiveId, visit.hive && 'code:' + visit.hive].filter(Boolean)) {
+            if (visit.date && visit.date > (lastVisitByHive.get(key) || '')) lastVisitByHive.set(key, visit.date);
+        }
+    }
+    const checkDate = new Date(today + 'T12:00:00');
+    checkDate.setDate(checkDate.getDate() - 6);
+    const cutoff = phoneLocalDate(checkDate);
+    const due = db.hives.filter(hive => hive.status === 'Attiva' &&
+        [lastVisitByHive.get('id:' + hive.id), lastVisitByHive.get('code:' + hive.code)]
+            .filter(Boolean).every(date => date <= cutoff)).length;
+    const alerts = [
+        [due, 'Arnie senza visite recenti', 'hives'],
+        [db.reminders.filter(row => !row.done && row.date && row.date <= today).length, 'Promemoria in scadenza', 'agenda'],
+        [db.healthSignals.filter(row => !row.closed).length, 'Segnalazioni aperte', 'healthSignals'],
+        [db.treatments.filter(row => row.withdrawalUntil && row.withdrawalUntil >= today).length, 'Sospensioni attive', 'treatments']
+    ].filter(([count]) => count);
+    const section = document.createElement('section');
+    section.className = 'section';
+    section.innerHTML = `<div class="sectionhead"><h2>Da controllare</h2></div>${alerts.length
+        ? `<div class="toolbar">${alerts.map(([count,label,page]) => `<button class="btn secondary"
+           onclick="setPage('${page}')">${count} · ${label}</button>`).join('')}</div>`
+        : '<p>Nessuna attività in scadenza.</p>'}`;
+    content.querySelector('.grid')?.after(section);
+}
+
+function phoneSettings(content) {
+    header('Impostazioni', 'Guida per iPhone e iPad.');
+    content.innerHTML = `<section class="section"><h2>Dettatura delle visite</h2>
+      <p>Apri Le mie arnie, scegli Visita rapida e tocca Osservazioni. Usa il microfono della tastiera, quindi tocca Compila dai comandi. Controlla i campi prima di salvare.</p>
+      <p>Prova: “regina vista, covata 3, miele 2, peso 24, prossimo controllo tra 5 giorni”.</p>
+      <button class="btn secondary" onclick="setPage('hives')">Apri Le mie arnie</button></section>
+      <section class="section"><h2>Backup</h2><p>Esporta il backup JSON per conservare una copia dei dati.</p>
+      <button class="btn secondary" onclick="setPage('backup')">Apri Backup e dati</button></section>`;
 }
 
 function scanHiveQr() {
